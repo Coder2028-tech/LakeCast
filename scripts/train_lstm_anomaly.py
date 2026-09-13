@@ -21,9 +21,9 @@ SEED = 42
 
 
 FEATURE_COLS = [
-    "chl_a_anom",     
+    "chl_a_anom",
     "temp",
-    "phos_anom",      
+    "phos_anom",
     "month_cos",
     "days_gap",
 ]
@@ -42,20 +42,28 @@ def classify_risk(chl_a: float) -> str:
     return "Danger"
 
 
-def prepare(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+def prepare(df: pd.DataFrame) -> pd.DataFrame:
     df = df.sort_values(["lake", "date"]).copy()
     df["log_chl"] = np.log1p(df["chl_a"])
     df["log_phos"] = np.log1p(df["phosphorus"])
 
-    baselines = {}
-    for lake, g in df.groupby("lake"):
-        baselines[lake] = {
-            "chl": float(g["log_chl"].median(skipna=True)),
-            "phos": float(g["log_phos"].median(skipna=True)),
-        }
+   
+    df["chl_base"] = (
+        df.groupby("lake")["log_chl"]
+          .apply(lambda s: s.shift(1).expanding().median())
+          .reset_index(level=0, drop=True)
+    )
+    df["phos_base"] = (
+        df.groupby("lake")["log_phos"]
+          .apply(lambda s: s.shift(1).expanding().median())
+          .reset_index(level=0, drop=True)
+    )
 
-    df["chl_base"] = df["lake"].map(lambda l: baselines[l]["chl"])
-    df["phos_base"] = df["lake"].map(lambda l: baselines[l]["phos"])
+    global_chl = df["log_chl"].shift(1).expanding().median()
+    global_phos = df["log_phos"].shift(1).expanding().median()
+    df["chl_base"] = df["chl_base"].fillna(global_chl)
+    df["phos_base"] = df["phos_base"].fillna(global_phos)
+
     df["chl_a_anom"] = df["log_chl"] - df["chl_base"]
     df["phos_anom"] = df["log_phos"] - df["phos_base"]
 
@@ -66,7 +74,7 @@ def prepare(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df["days_gap"] = df.groupby("lake")["date"].diff().dt.days.fillna(0)
     df["days_gap"] = np.log1p(df["days_gap"])
 
-    return df, baselines
+    return df
 
 
 def build_sequences(df: pd.DataFrame):
@@ -98,7 +106,7 @@ class LSTMForecaster(nn.Module):
 
 def main():
     raw = pd.read_csv(DATA_PATH, parse_dates=["date"])
-    df, baselines = prepare(raw)
+    df = prepare(raw)
 
     X, y_anom, lakes, bases = build_sequences(df)
     print(f"Built {len(X)} sequences of length {SEQ_LEN} "
@@ -196,7 +204,7 @@ def main():
 
     results = {
         "model": "LSTM_per_lake_anomaly",
-        "approach": "predict deviation from each lake's own log-median baseline",
+        "approach": "predict deviation from each lake's own EXPANDING log-median baseline",
         "extra_features": ["month_sin", "month_cos", "days_gap"],
         "seq_len": SEQ_LEN,
         "hidden_size": HIDDEN_SIZE,
@@ -209,7 +217,9 @@ def main():
         "rmse": rmse,
         "r2": r2,
         "risk_tier_accuracy": tier_acc,
-        "caveat": ("Held-out lake's own historical baseline is used at "
+        "caveat": ("Baseline is an EXPANDING per-lake median computed only from "
+                   "each lake's prior observations (no future leakage). The "
+                   "held-out lake still uses its own accumulating history at "
                    "prediction time, so this tests generalization of bloom "
                    "DYNAMICS, not zero-shot prediction for an unmonitored lake."),
     }
