@@ -120,7 +120,7 @@ Feature importance (Random Forest):
 The most recent chlorophyll lag leads but does not dominate (below the 0.6
 threshold that would indicate the model is merely reproducing persistence).
 Phosphorus is the second most important feature, evidence that water chemistry
-carries signal independent of past chlorophyll — a result that motivates the
+carries signal independent of past chlorophyll, a result that motivates the
 base-vs-enhanced feature axis of the factorial.
 
 ---
