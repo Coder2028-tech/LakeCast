@@ -1,0 +1,22 @@
+{
+  "model": "GRU_log",
+  "target_transform": "log1p",
+  "representation": "log",
+  "seq_len": 3,
+  "hidden_size": 32,
+  "epochs_trained": 548,
+  "best_val_loss": 0.3738049268722534,
+  "features": [
+    "chl_a",
+    "temp",
+    "phosphorus"
+  ],
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 1892,
+  "n_test_lakes": 473,
+  "n_train_sequences": 23384,
+  "n_val_sequences": 5846,
+  "n_test_sequences": 7454,
+  "rmse": 32.77507724592823,
+  "r2": 0.27459609508514404
+}
