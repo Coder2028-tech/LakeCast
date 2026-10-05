@@ -1,21 +1,22 @@
 {
   "model": "LSTM_per_lake_anomaly",
-  "approach": "predict deviation from each lake's own log-median baseline",
+  "representation": "per-lake expanding log-median anomaly (leakage-safe)",
   "extra_features": [
-    "month_sin",
     "month_cos",
     "days_gap"
   ],
   "seq_len": 3,
   "hidden_size": 32,
-  "epochs_trained": 69,
-  "best_val_loss": 0.5512228012084961,
-  "held_out_lake": "Round Valley Reservoir",
-  "n_train_sequences": 148,
-  "n_val_sequences": 36,
-  "n_test_sequences": 8,
-  "rmse": 0.7033758563668132,
-  "r2": -0.8275476694107056,
-  "risk_tier_accuracy": 1.0,
-  "caveat": "Held-out lake's own historical baseline is used at prediction time, so this tests generalization of bloom DYNAMICS, not zero-shot prediction for an unmonitored lake."
+  "epochs_trained": 226,
+  "best_val_loss": 0.5030747652053833,
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 1892,
+  "n_test_lakes": 473,
+  "n_train_sequences": 23384,
+  "n_val_sequences": 5845,
+  "n_test_sequences": 7454,
+  "rmse": 31.826252361147844,
+  "r2": 0.3159884214401245,
+  "risk_tier_accuracy": 0.5914944995975315,
+  "caveat": "Baseline is an expanding per-lake median from each lake's prior observations only (no future leakage). Held-out lakes use their own accumulating history at prediction time, so this tests generalization of bloom dynamics, not zero-shot prediction for an unmonitored lake."
 }

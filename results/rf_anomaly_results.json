@@ -1,0 +1,18 @@
+{
+  "model": "RandomForest_per_lake_anomaly",
+  "representation": "per-lake expanding log-median anomaly (leakage-safe)",
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 1939,
+  "n_test_lakes": 484,
+  "rmse": 35.53350179868484,
+  "r2": 0.2307192115375709,
+  "n_train": 26549,
+  "n_test": 6172,
+  "feature_importance": {
+    "chl_a_anom_lag1": 0.3749464411650076,
+    "chl_a_anom_lag2": 0.17157592654932885,
+    "temp_lag1": 0.14778938659839938,
+    "temp_lag2": 0.191290683562238,
+    "phosphorus": 0.11439756212502616
+  }
+}

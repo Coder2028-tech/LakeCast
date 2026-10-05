@@ -1,31 +1,17 @@
 {
   "model": "RandomForest_baseline",
-  "held_out_lake": "Round Valley Reservoir",
-  "train_lakes": [
-    "Carnegie Lake",
-    "Cozy Lake",
-    "Cranberry Lake",
-    "Deal Lake",
-    "Echo Lake",
-    "Farrington Lake",
-    "Greenwood Lake",
-    "Lake Hopatcong",
-    "Lake Musconetcong",
-    "Mirror Lake",
-    "Packanack Lake",
-    "Pompton Lake",
-    "Swartswood Lake",
-    "Union Lake"
-  ],
-  "rmse": 21.421001926974633,
-  "r2": -2076.520353401969,
-  "n_train": 109,
-  "n_test": 4,
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 1851,
+  "n_test_lakes": 462,
+  "rmse": 30.376103627377127,
+  "r2": 0.34127824951696906,
+  "n_train": 25188,
+  "n_test": 6311,
   "feature_importance": {
-    "chl_a_lag1": 0.27906317646274764,
-    "chl_a_lag2": 0.15408235700798245,
-    "temp_lag1": 0.2678343290857098,
-    "temp_lag2": 0.17336792386878058,
-    "phosphorus": 0.1256522135747795
+    "chl_a_lag1": 0.42308933271958604,
+    "chl_a_lag2": 0.20306323663076084,
+    "temp_lag1": 0.060752488712344725,
+    "temp_lag2": 0.09410510967345356,
+    "phosphorus": 0.21898983226385482
   }
 }

@@ -1,20 +1,22 @@
 {
   "model": "LSTM_log",
   "target_transform": "log1p",
+  "representation": "log",
   "seq_len": 3,
   "hidden_size": 32,
-  "epochs_trained": 57,
-  "early_stopping_patience": 50,
-  "best_val_loss": 1.2334771156311035,
+  "epochs_trained": 529,
+  "best_val_loss": 0.37504446506500244,
   "features": [
     "chl_a",
     "temp",
     "phosphorus"
   ],
-  "held_out_lake": "Round Valley Reservoir",
-  "n_train_sequences": 148,
-  "n_val_sequences": 36,
-  "n_test_sequences": 8,
-  "rmse": 5.979839787713275,
-  "r2": -131.0908966064453
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 1892,
+  "n_test_lakes": 473,
+  "n_train_sequences": 23384,
+  "n_val_sequences": 5846,
+  "n_test_sequences": 7454,
+  "rmse": 32.79130639957221,
+  "r2": 0.27387750148773193
 }

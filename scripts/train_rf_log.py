@@ -6,10 +6,9 @@ import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error, r2_score
 
-DATA_PATH = "data/tabular_features.csv"
+DATA_PATH = "data/tabular_features_clean.csv"
 MODEL_OUT = "models/rf_baseline_log.pkl"
 RESULTS_OUT = "results/rf_baseline_log_results.json"
-HELD_OUT_LAKE = "Round Valley Reservoir"
 N_LAGS = 2
 
 FEATURE_COLS = [
@@ -40,15 +39,26 @@ def main():
     df = add_lag_features(df)
     df = df.dropna()
 
-    print("Rows per lake after cleaning:")
+    print("Rows per lake after building features:")
     print(df.groupby("lake").size())
     print()
 
-    train_df = df[df["lake"] != HELD_OUT_LAKE]
-    test_df = df[df["lake"] == HELD_OUT_LAKE]
+    # Lake-level split: test lakes are entirely unseen during training.
+    # Same seed (42) as train_baseline.py so the two cells use the SAME
+    # train/test lake partition and their RMSEs are directly comparable.
+    rng = np.random.default_rng(42)
+    all_lakes = np.asarray(df["lake"].unique(), dtype=object)
+    rng.shuffle(all_lakes)
+    n_test = max(1, int(len(all_lakes) * 0.2))
+    test_lakes = set(all_lakes[:n_test])
 
-    if test_df.empty:
-        raise ValueError(f"No rows for held-out lake '{HELD_OUT_LAKE}'.")
+    test_df = df[df["lake"].isin(test_lakes)]
+    train_df = df[~df["lake"].isin(test_lakes)]
+
+    if test_df.empty or train_df.empty:
+        raise ValueError("Train or test split is empty. Check the 'lake' column.")
+
+    print(f"Split: {len(all_lakes) - n_test} train lakes / {n_test} test lakes")
 
     X_train, y_train = train_df[FEATURE_COLS], train_df["target_chl_a_next"]
     X_test, y_test_log = test_df[FEATURE_COLS], test_df["target_chl_a_next"]
@@ -64,17 +74,15 @@ def main():
     rmse = float(np.sqrt(mean_squared_error(y_test, preds)))
     r2 = float(r2_score(y_test, preds))
 
-    print("Held-out lake predictions (real units, actual vs predicted):")
-    for actual, predicted in zip(y_test, preds):
-        print(f"  actual {actual:8.2f}   predicted {predicted:8.2f}")
-
+    print(f"Test set: {len(test_df)} rows across {test_df['lake'].nunique()} lakes")
     print(f"\nRMSE: {rmse:.3f} | R2: {r2:.3f}")
 
     results = {
         "model": "RandomForest_log",
         "target_transform": "log1p",
-        "held_out_lake": HELD_OUT_LAKE,
-        "train_lakes": sorted(train_df["lake"].unique().tolist()),
+        "split": "random 80/20 lake-level holdout (seed 42)",
+        "n_train_lakes": int(len(all_lakes) - n_test),
+        "n_test_lakes": int(n_test),
         "rmse": rmse,
         "r2": r2,
         "n_train": int(len(train_df)),

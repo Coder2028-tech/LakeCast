@@ -39,7 +39,7 @@ def main():
     print()
 
     rng = np.random.default_rng(42)
-    all_lakes = df["lake"].unique()
+    all_lakes = np.asarray(df["lake"].unique(), dtype=object)
     rng.shuffle(all_lakes)
     n_test = max(1, int(len(all_lakes) * 0.2))
     test_lakes = set(all_lakes[:n_test])

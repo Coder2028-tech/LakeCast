@@ -6,10 +6,9 @@ import torch
 import torch.nn as nn
 from sklearn.metrics import mean_squared_error, r2_score
 
-DATA_PATH = "data/tabular_features.csv"
+DATA_PATH = "data/tabular_features_clean.csv"
 MODEL_OUT = "models/lstm_anomaly.pt"
 RESULTS_OUT = "results/lstm_anomaly_results.json"
-HELD_OUT_LAKE = "Round Valley Reservoir"
 
 SEQ_LEN = 3
 HIDDEN_SIZE = 32
@@ -18,7 +17,6 @@ LEARNING_RATE = 0.01
 PATIENCE = 60
 VAL_FRACTION = 0.2
 SEED = 42
-
 
 FEATURE_COLS = [
     "chl_a_anom",
@@ -47,7 +45,6 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     df["log_chl"] = np.log1p(df["chl_a"])
     df["log_phos"] = np.log1p(df["phosphorus"])
 
-   
     df["chl_base"] = (
         df.groupby("lake")["log_chl"]
           .apply(lambda s: s.shift(1).expanding().median())
@@ -58,7 +55,6 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
           .apply(lambda s: s.shift(1).expanding().median())
           .reset_index(level=0, drop=True)
     )
-
     global_chl = df["log_chl"].shift(1).expanding().median()
     global_phos = df["log_phos"].shift(1).expanding().median()
     df["chl_base"] = df["chl_base"].fillna(global_chl)
@@ -90,7 +86,7 @@ def build_sequences(df: pd.DataFrame):
             y.append(np.float32(target))
             lakes.append(lake)
             bases.append(np.float32(g.loc[i + SEQ_LEN, "chl_base"]))
-    return np.array(X), np.array(y), np.array(lakes), np.array(bases)
+    return np.array(X), np.array(y), np.array(lakes, dtype=object), np.array(bases)
 
 
 class LSTMForecaster(nn.Module):
@@ -109,27 +105,32 @@ def main():
     df = prepare(raw)
 
     X, y_anom, lakes, bases = build_sequences(df)
-    print(f"Built {len(X)} sequences of length {SEQ_LEN} "
-          f"across {len(set(lakes))} lakes\n")
+    print(f"Built {len(X)} sequences across {len(set(lakes))} lakes\n")
 
-    train_mask = lakes != HELD_OUT_LAKE
-    test_mask = lakes == HELD_OUT_LAKE
-    if test_mask.sum() == 0:
-        raise ValueError(f"No sequences for held-out lake '{HELD_OUT_LAKE}'.")
+    rng = np.random.default_rng(SEED)
+    all_lakes = np.asarray(np.unique(lakes), dtype=object)
+    rng.shuffle(all_lakes)
+    n_test = max(1, int(len(all_lakes) * 0.2))
+    test_lakes = set(all_lakes[:n_test])
+
+    test_mask = np.array([lk in test_lakes for lk in lakes])
+    train_mask = ~test_mask
+    if test_mask.sum() == 0 or train_mask.sum() == 0:
+        raise ValueError("Train or test split is empty.")
 
     X_all, y_all = X[train_mask], y_anom[train_mask]
     X_test, y_test_anom = X[test_mask], y_anom[test_mask]
     base_test = bases[test_mask]
+    print(f"Split: {len(all_lakes) - n_test} train lakes / {n_test} test lakes")
 
-    rng = np.random.default_rng(SEED)
-    order = rng.permutation(len(X_all))
+    rng2 = np.random.default_rng(SEED)
+    order = rng2.permutation(len(X_all))
     n_val = max(1, int(len(order) * VAL_FRACTION))
     val_idx, tr_idx = order[:n_val], order[n_val:]
     X_train, y_train = X_all[tr_idx], y_all[tr_idx]
     X_val, y_val = X_all[val_idx], y_all[val_idx]
 
-    print(f"Train: {len(X_train)} | Val: {len(X_val)} | Test: {len(X_test)} "
-          f"(held out: {HELD_OUT_LAKE})\n")
+    print(f"Train seqs: {len(X_train)} | Val: {len(X_val)} | Test: {len(X_test)}\n")
 
     mean = X_train.reshape(-1, len(FEATURE_COLS)).mean(axis=0)
     std = X_train.reshape(-1, len(FEATURE_COLS)).std(axis=0)
@@ -190,38 +191,35 @@ def main():
     correct = sum(a == p for a, p in zip(actual_tiers, pred_tiers))
     tier_acc = correct / len(actual_tiers)
 
-    print("\nHeld-out lake predictions (real ug/L):")
-    print(f"{'actual':>10} {'predicted':>10}   {'actual tier':>12} {'pred tier':>10}  ok")
-    for a, p, at, pt in zip(y_test, preds, actual_tiers, pred_tiers):
-        mark = "yes" if at == pt else "NO"
-        print(f"{a:10.2f} {p:10.2f}   {at:>12} {pt:>10}  {mark}")
-
-    print(f"\nRMSE: {rmse:.3f} | R2: {r2:.3f}")
-    print(f"Risk-tier accuracy: {correct}/{len(actual_tiers)} = {tier_acc:.0%}")
+    print(f"\nTest set: {len(X_test)} sequences across {n_test} lakes")
+    print(f"RMSE: {rmse:.3f} | R2: {r2:.3f}")
+    print(f"Risk-tier accuracy: {correct}/{len(actual_tiers)} = {tier_acc:.1%}")
     print(f"Best val loss: {best_val:.4f} (stopped at epoch {stopped_at})")
 
     torch.save(model.state_dict(), MODEL_OUT)
 
     results = {
         "model": "LSTM_per_lake_anomaly",
-        "approach": "predict deviation from each lake's own EXPANDING log-median baseline",
-        "extra_features": ["month_sin", "month_cos", "days_gap"],
+        "representation": "per-lake expanding log-median anomaly (leakage-safe)",
+        "extra_features": ["month_cos", "days_gap"],
         "seq_len": SEQ_LEN,
         "hidden_size": HIDDEN_SIZE,
         "epochs_trained": stopped_at,
         "best_val_loss": float(best_val),
-        "held_out_lake": HELD_OUT_LAKE,
+        "split": "random 80/20 lake-level holdout (seed 42)",
+        "n_train_lakes": int(len(all_lakes) - n_test),
+        "n_test_lakes": int(n_test),
         "n_train_sequences": int(len(X_train)),
         "n_val_sequences": int(len(X_val)),
         "n_test_sequences": int(len(X_test)),
         "rmse": rmse,
         "r2": r2,
         "risk_tier_accuracy": tier_acc,
-        "caveat": ("Baseline is an EXPANDING per-lake median computed only from "
-                   "each lake's prior observations (no future leakage). The "
-                   "held-out lake still uses its own accumulating history at "
-                   "prediction time, so this tests generalization of bloom "
-                   "DYNAMICS, not zero-shot prediction for an unmonitored lake."),
+        "caveat": ("Baseline is an expanding per-lake median from each lake's "
+                   "prior observations only (no future leakage). Held-out lakes "
+                   "use their own accumulating history at prediction time, so this "
+                   "tests generalization of bloom dynamics, not zero-shot "
+                   "prediction for an unmonitored lake."),
     }
     with open(RESULTS_OUT, "w") as f:
         json.dump(results, f, indent=2)
