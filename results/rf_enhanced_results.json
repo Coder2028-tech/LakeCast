@@ -1,0 +1,28 @@
+{
+  "model": "RandomForest_enhanced",
+  "feature_set": "base + NLDAS weather",
+  "weather_cols": [
+    "nldas_tair",
+    "nldas_precip",
+    "nldas_swdown",
+    "nldas_wind"
+  ],
+  "split": "random 80/20 lake-level holdout (seed 42)",
+  "n_train_lakes": 262,
+  "n_test_lakes": 65,
+  "rmse": 39.877471098060276,
+  "r2": 0.3280817814212047,
+  "n_train": 8253,
+  "n_test": 2027,
+  "feature_importance": {
+    "chl_a_lag1": 0.5319648327216359,
+    "chl_a_lag2": 0.09902978380884982,
+    "temp_lag1": 0.04383535363531803,
+    "temp_lag2": 0.04178807309505878,
+    "phosphorus": 0.10477921234310822,
+    "nldas_tair": 0.04333181439033507,
+    "nldas_precip": 0.017299329245762173,
+    "nldas_swdown": 0.0917081482032937,
+    "nldas_wind": 0.026263452556638426
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "anova_partial_eta_sq": {
+    "architecture": 0.44976450290136,
+    "representation": 0.031242152509500774,
+    "arch x rep interaction": 0.0031852329046028805
+  },
+  "anova_omega_sq": {
+    "architecture": 0.4051033401917186,
+    "representation": 0.0,
+    "arch x rep interaction": 0.0
+  },
+  "anova_p": {
+    "architecture": 2.1373462290114098e-05,
+    "representation": 0.5647733612637749,
+    "arch x rep interaction": 0.9983265312667248
+  }
+}

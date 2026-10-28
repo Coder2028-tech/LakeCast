@@ -1,0 +1,17 @@
+{
+  "global_median": {
+    "rmse_mean": 35.91221506974639,
+    "rmse_std": 2.1122814876335405,
+    "tier_acc_mean": 0.5101583525839661
+  },
+  "per_lake_median": {
+    "rmse_mean": 35.91221506974639,
+    "rmse_std": 2.1122814876335405,
+    "tier_acc_mean": 0.5101583525839661
+  },
+  "persistence": {
+    "rmse_mean": 32.89582221640756,
+    "rmse_std": 1.8387322658002319,
+    "tier_acc_mean": 0.6297024138560151
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "comparison": "RF raw, with vs without NLDAS weather, matched rows",
+  "n_rows": 10280,
+  "n_lakes": 327,
+  "n_test_rows": 2027,
+  "rmse_base_only": 39.941576052609655,
+  "rmse_with_weather": 39.877471098060276,
+  "r2_base_only": 0.32591976327577066,
+  "r2_with_weather": 0.3280817814212047,
+  "rmse_delta": 0.06410495454937859,
+  "rmse_pct_change": 0.16049680779982686,
+  "weather_importances": {
+    "nldas_tair": 0.04333181439033507,
+    "nldas_precip": 0.017299329245762173,
+    "nldas_swdown": 0.0917081482032937,
+    "nldas_wind": 0.026263452556638426
+  }
+}
