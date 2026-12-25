@@ -1,4 +1,4 @@
-# BloomCast National 
+# LakeCast 
 
 Forecasting harmful algal blooms (HABs) in lakes from routine water-quality
 monitoring data, and testing a methodological question: **does the choice of
